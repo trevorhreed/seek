@@ -12,9 +12,9 @@
   --mark-ink: #1f1c18;
   --selected: #fff3cf;
   --shadow: 0 1px 2px rgb(60 40 20 / 6%), 0 8px 24px -12px rgb(60 40 20 / 18%);
-  --ot: #b7791f;
+  --ot: #2f855a;
   --nt: #2b6cb0;
-  --bofm: #2f855a;
+  --bofm: #b7791f;
   --dc-testament: #6b46c1;
   --pgp: #c53030;
   --collection: #b4532a;
@@ -41,9 +41,9 @@
     --mark-ink: #fff6dc;
     --selected: #2b2614;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px -14px rgb(0 0 0 / 60%);
-    --ot: #e0a84a;
+    --ot: #5cc58d;
     --nt: #6aa7e8;
-    --bofm: #5cc58d;
+    --bofm: #e0a84a;
     --dc-testament: #a98bf0;
     --pgp: #f07878;
     --collection: #f0915f;
@@ -64,9 +64,9 @@
   --mark-ink: #fff6dc;
   --selected: #2b2614;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 30px -14px rgb(0 0 0 / 60%);
-  --ot: #e0a84a;
+  --ot: #5cc58d;
   --nt: #6aa7e8;
-  --bofm: #5cc58d;
+  --bofm: #e0a84a;
   --dc-testament: #a98bf0;
   --pgp: #f07878;
   --collection: #f0915f;
