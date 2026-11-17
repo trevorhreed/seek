@@ -21,7 +21,7 @@
         </a>
         <label class="searchbox">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input type="search" id="query" autocomplete="off" spellcheck="false" enterkeyhint="search"
+          <input type="search" id="query" autofocus autocomplete="off" spellcheck="false" enterkeyhint="search"
             placeholder="Search words, “a phrase”, or Alma 32:21" aria-label="Search the scriptures">
           <kbd aria-hidden="true">/</kbd>
         </label>
@@ -97,15 +97,18 @@
           <span class="cite-ref" id="cite-ref" aria-live="polite"></span>
           <span class="cite-hint" id="cite-hint"></span>
           <div class="cite-copy-wrap">
-            <button class="button cite-copy" id="cite-copy" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cite-menu">
+            <button class="button cite-copy" id="cite-copy" type="button" title="Copy verses with reference">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></svg>
               <span class="cite-copy-label">Copy</span>
+            </button>
+            <button class="button cite-more" id="cite-more" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cite-menu" aria-label="Copy as…" title="Copy as…">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
             <div class="cite-menu" id="cite-menu" role="menu" aria-label="Copy as" hidden></div>
           </div>
         </div>
-        <section class="related" id="related" aria-labelledby="related-title" hidden>
-          <button class="related-head" id="related-toggle" type="button" aria-expanded="true">
+        <section class="related collapsed" id="related" aria-labelledby="related-title" hidden>
+          <button class="related-head" id="related-toggle" type="button" aria-expanded="false">
             <span id="related-title"></span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>

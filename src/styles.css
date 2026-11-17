@@ -383,21 +383,34 @@ body:not(.has-query) .results-controls { display: none; }
   font-weight: 650;
   letter-spacing: .03em;
 }
-.result-link {
+.result-link, .result-copy {
   display: inline-grid;
   place-items: center;
   width: 26px;
   height: 26px;
   margin: -4px -8px -4px 2px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: transparent;
   color: var(--ink-3);
   opacity: 0;
   transition: opacity .15s, background .15s, color .15s;
 }
-.result-link svg { width: 15px; height: 15px; }
-.result:hover .result-link, .result:focus-within .result-link, .result.active .result-link { opacity: 1; }
-.result-link:hover { background: var(--surface-2); color: var(--ink); }
-@media (hover: none) { .result-link { opacity: 1; } }
+.result-copy { margin-right: 0; }
+.result-link svg, .result-copy svg { width: 15px; height: 15px; }
+.result:hover :is(.result-link, .result-copy),
+.result:focus-within :is(.result-link, .result-copy),
+.result.active :is(.result-link, .result-copy),
+.result-copy[data-feedback] { opacity: 1; }
+.result-link:hover, .result-copy:hover { background: var(--surface-2); color: var(--ink); }
+@media (hover: none) { .result-link, .result-copy { opacity: 1; } }
+/* Copy feedback swaps the icon for a check (or a cross) in place, so nothing around it shifts. */
+.result-copy .icon-done, .result-copy .icon-failed { display: none; }
+.result-copy[data-copied="true"] { color: var(--bofm); }
+.result-copy[data-copied="false"] { color: var(--pgp); }
+.result-copy[data-copied] .icon-copy { display: none; }
+.result-copy[data-copied="true"] .icon-done, .result-copy[data-copied="false"] .icon-failed { display: block; }
 .result-text {
   margin: 0;
   color: var(--ink);
@@ -560,16 +573,29 @@ body.has-query .welcome { display: none; }
 }
 .cite-hint { color: var(--ink-3); font-size: .8rem; white-space: nowrap; }
 @media (hover: none) { .cite-hint { display: none; } }
-.cite-copy-wrap { position: relative; margin-left: 8px; }
-.cite-copy {
+/* A split button: the main half copies in one click, the arrow half opens the list of formats. */
+.cite-copy-wrap { position: relative; display: inline-flex; margin-left: 8px; }
+.button.cite-copy {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding-right: 14px;
+  border-radius: 999px 0 0 999px;
 }
-.cite-copy svg { width: 16px; height: 16px; }
+.cite-copy svg, .cite-more svg { width: 16px; height: 16px; }
+.button.cite-more {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+  border-left: 1px solid color-mix(in srgb, var(--bg) 30%, transparent);
+  border-radius: 0 999px 999px 0;
+}
+.cite-more svg { transition: transform .15s; }
+.cite-more[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* Feedback replaces the label in place so the button doesn't change width. */
-.cite-copy[data-feedback] .cite-copy-label { visibility: hidden; }
+.cite-copy[data-feedback] .cite-copy-label, .cite-copy[data-feedback] svg { visibility: hidden; }
 .cite-copy[data-feedback]::after {
   content: attr(data-feedback);
   position: absolute;

@@ -17,6 +17,10 @@ const THEME_KEY = 'seek:theme'
 const THEMES = ['auto', 'light', 'dark']
 const THEME_LABELS = { auto: 'match system', light: 'light', dark: 'dark' }
 const COPY_FEEDBACK_MS = 1500
+// The copy icon on each result; copy feedback swaps it for a check mark (or a cross) for a moment.
+const COPY_ICONS = '<svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></svg>' +
+  '<svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>' +
+  '<svg class="icon-failed" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>'
 
 const $ = id => document.getElementById(id)
 const el = (tag, props = {}, ...children) => {
@@ -57,6 +61,7 @@ const ui = {
   citeRef: $('cite-ref'),
   citeHint: $('cite-hint'),
   citeCopy: $('cite-copy'),
+  citeMore: $('cite-more'),
   citeMenu: $('cite-menu'),
   theme: $('theme')
 }
@@ -444,11 +449,12 @@ const resultItem = (entry, index) => {
   const end = typeof entry === 'number' ? start + 1 : entry.end
   const { book, work, chapter, verse } = canon.locate(start)
   const last = canon.locate(end - 1)
+  const url = end - start === 1 || last.chapter === chapter
+    ? canon.studyUrl(book, chapter, verse, last.verse)
+    : canon.studyUrl(book, chapter)
   const link = el('a', {
     className: 'result-link',
-    href: end - start === 1 || last.chapter === chapter
-      ? canon.studyUrl(book, chapter, verse, last.verse)
-      : canon.studyUrl(book, chapter),
+    href: url,
     target: '_blank',
     rel: 'noopener',
     title: 'Open on churchofjesuschrist.org',
@@ -456,12 +462,26 @@ const resultItem = (entry, index) => {
     tabIndex: -1
   })
   link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>'
+  const copy = el('button', {
+    type: 'button',
+    className: 'result-copy',
+    title: 'Copy verse with reference',
+    ariaLabel: `Copy ${canon.rangeLabel(start, end)}`,
+    tabIndex: -1
+  })
+  copy.innerHTML = COPY_ICONS
+  copy.addEventListener('click', () => copyPassage({
+    reference: canon.rangeLabel(start, end),
+    url,
+    texts: Array.from({ length: end - start }, (_, i) => data.text[start + i])
+  }, 'text', copy))
   const text = end - start === 1 ? data.text[start] : `${data.text[start]} …`
   const item = el('li', { className: 'result', tabIndex: 0 },
     el('div', { className: 'result-meta' },
       el('span', { className: 'swatch' }),
       el('span', { className: 'result-ref', textContent: canon.rangeLabel(start, end) }),
       el('span', { className: 'result-work', textContent: work.short }),
+      copy,
       link),
     el('p', { className: 'result-text' }, highlight(text, state.matched)))
   item.dataset.work = work.id
@@ -696,22 +716,36 @@ const writeClipboard = ({ text, html }) => html && window.ClipboardItem
   })])
   : navigator.clipboard.writeText(text)
 
-let copyFeedbackTimer
-const showCopyFeedback = message => {
-  clearTimeout(copyFeedbackTimer)
-  ui.citeCopy.dataset.feedback = message
-  copyFeedbackTimer = setTimeout(() => delete ui.citeCopy.dataset.feedback, COPY_FEEDBACK_MS)
+// Each copy button flashes its own result ("Copied" or "Couldn’t copy") for a moment.
+const copyFeedbackTimers = new WeakMap()
+const showCopyFeedback = (button, message) => {
+  clearTimeout(copyFeedbackTimers.get(button))
+  button.dataset.feedback = message
+  button.dataset.copied = message === 'Copied'
+  copyFeedbackTimers.set(button, setTimeout(() => {
+    delete button.dataset.feedback
+    delete button.dataset.copied
+  }, COPY_FEEDBACK_MS))
+}
+
+const copyPassage = async (passage, format, button) => {
+  try {
+    await writeClipboard(cite(passage, format))
+    showCopyFeedback(button, 'Copied')
+  } catch {
+    showCopyFeedback(button, 'Couldn’t copy')
+  }
 }
 
 const openCiteMenu = () => {
   ui.citeMenu.hidden = false
-  ui.citeCopy.setAttribute('aria-expanded', 'true')
+  ui.citeMore.setAttribute('aria-expanded', 'true')
   ui.citeMenu.querySelector('[role="menuitem"]').focus()
 }
 
 const closeCiteMenu = () => {
   ui.citeMenu.hidden = true
-  ui.citeCopy.setAttribute('aria-expanded', 'false')
+  ui.citeMore.setAttribute('aria-expanded', 'false')
 }
 
 ui.citeMenu.replaceChildren(...CITE_FORMATS.map(format => {
@@ -720,17 +754,12 @@ ui.citeMenu.replaceChildren(...CITE_FORMATS.map(format => {
   return item
 }))
 
-ui.citeMenu.addEventListener('click', async event => {
+ui.citeMenu.addEventListener('click', event => {
   const item = event.target.closest('[data-format]')
   if (!item) return
   closeCiteMenu()
-  ui.citeCopy.focus()
-  try {
-    await writeClipboard(cite(selectedPassage(), item.dataset.format))
-    showCopyFeedback('Copied')
-  } catch {
-    showCopyFeedback('Couldn’t copy')
-  }
+  ui.citeMore.focus()
+  copyPassage(selectedPassage(), item.dataset.format, ui.citeCopy)
 })
 
 ui.citeMenu.addEventListener('keydown', event => {
@@ -742,7 +771,12 @@ ui.citeMenu.addEventListener('keydown', event => {
   }
 })
 
-ui.citeCopy.addEventListener('click', () => (ui.citeMenu.hidden ? openCiteMenu() : closeCiteMenu()))
+// The main button copies the quote and its reference in one click; the arrow beside it offers the other formats.
+ui.citeCopy.addEventListener('click', () => {
+  closeCiteMenu()
+  copyPassage(selectedPassage(), 'text', ui.citeCopy)
+})
+ui.citeMore.addEventListener('click', () => (ui.citeMenu.hidden ? openCiteMenu() : closeCiteMenu()))
 ui.citeHint.textContent = `${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}-click to add verses`
 document.addEventListener('pointerdown', event => {
   if (!ui.citeMenu.hidden && !event.target.closest('.cite-copy-wrap')) closeCiteMenu()
@@ -782,7 +816,7 @@ const openResult = item => {
 }
 
 ui.results.addEventListener('click', event => {
-  if (event.target.closest('.result-link')) return
+  if (event.target.closest('.result-link, .result-copy')) return
   const item = event.target.closest('.result')
   if (item) openResult(item)
 })
@@ -851,7 +885,7 @@ document.addEventListener('keydown', event => {
   if (key === 'Escape' && !ui.citeMenu.hidden) {
     // Close just the copy menu, not the whole reader.
     closeCiteMenu()
-    ui.citeCopy.focus()
+    ui.citeMore.focus()
     return
   }
 
@@ -881,7 +915,8 @@ document.addEventListener('keydown', event => {
 
   const item = target.closest?.('.result')
   if (item) {
-    if (key === 'Enter' || key === ' ') {
+    // Enter/Space on the copy or open-link button inside a result should press that button, not open the result.
+    if ((key === 'Enter' || key === ' ') && target === item) {
       event.preventDefault()
       openResult(item)
     } else if (key === 'ArrowDown' || key === 'ArrowUp') {
@@ -914,7 +949,9 @@ if (state.reader) {
   const { book, chapter, verses } = state.reader
   openReader(book, chapter, verses)
 }
-if (!state.reader) ui.query.focus()
+// The input has autofocus, so it's ready while the scriptures are still loading; this is the fallback for when
+// the browser ignored that, without pulling focus away from anything the user has since moved to.
+if (document.activeElement === document.body) ui.query.focus()
 
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {
   navigator.serviceWorker.register('./sw.js')
