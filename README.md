@@ -1,6 +1,6 @@
 # seek
 
-An application for searching the scriptures: every verse of the Old and New Testaments, Book of Mormon, Doctrine and Covenants and Pearl of Great Price, indexed in the browser. Live at https://trevorhreed.github.io/seek/.
+An application for searching the scriptures: every verse of the Old and New Testaments, Book of Mormon, Doctrine and Covenants and Pearl of Great Price, indexed in the browser. Live at https://seek.trevorhreed.com/.
 
 No dependencies; needs Node 22+.
 

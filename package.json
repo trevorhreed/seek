@@ -20,7 +20,7 @@
   },
   "author": "Trevor Reed",
   "license": "ISC",
-  "homepage": "https://trevorhreed.github.io/seek/",
+  "homepage": "https://seek.trevorhreed.com/",
   "devDependencies": {
     "@huggingface/transformers": "4.3.0"
   }
